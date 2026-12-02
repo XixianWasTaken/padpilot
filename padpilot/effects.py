@@ -9,10 +9,12 @@ RGB = Tuple[int, int, int]
 
 
 def scale(c: Sequence[float], k: float) -> RGB:
+    """Multiply each channel of c by k, rounded and clamped to 0-255."""
     return tuple(max(0, min(255, int(round(v * k)))) for v in c)  # type: ignore[return-value]
 
 
 def mix(a: Sequence[float], b: Sequence[float], t: float) -> RGB:
+    """Blend from a (t=0) to b (t=1); t is clamped to [0, 1]."""
     t = max(0.0, min(1.0, t))
     return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))  # type: ignore[return-value]
 
@@ -51,6 +53,7 @@ class Flash:
         self.kind = kind
 
     def apply(self, base: RGB, now: float) -> Optional[RGB]:
+        """Color to show over base at time now, or None once the flash is over."""
         p = (now - self.start) / self.dur
         if p >= 1:
             return None
@@ -69,6 +72,12 @@ class RumblePlayer:
         self.total = 0.0
 
     def play(self, pattern: Sequence[Sequence[float]], now: float, scale_k: float = 1.0) -> None:
+        """Start pattern at time now, replacing whatever is playing.
+
+        Each step is [left, right, ms]: the two motor strengths (scaled by
+        scale_k) held for ms milliseconds. Steps with fewer than 3 values are
+        skipped.
+        """
         steps = []
         for st in pattern or []:
             if len(st) >= 3:
@@ -78,13 +87,19 @@ class RumblePlayer:
         self.total = sum(s[2] for s in steps)
 
     def stop(self) -> None:
+        """Drop the current pattern; at() returns (0, 0) from now on."""
         self.steps = []
 
     @property
     def active(self) -> bool:
+        """True while a pattern is loaded and has not yet been seen to finish."""
         return bool(self.steps)
 
     def at(self, now: float) -> Tuple[int, int]:
+        """Motor strengths (left, right), each 0-255, at time now.
+
+        Clears the pattern once its total duration has passed.
+        """
         if not self.steps:
             return (0, 0)
         t = now - self.start
