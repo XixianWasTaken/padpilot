@@ -94,11 +94,13 @@ def normalize_keystroke(stroke: str) -> Optional[str]:
 
 
 def claude_keybindings_path() -> Path:
+    """Claude Code's keybindings.json, under $CLAUDE_CONFIG_DIR when set, else ~/.claude."""
     root = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
     return Path(root) / "keybindings.json"
 
 
 def desktop_config_path() -> Path:
+    """The Claude desktop app's claude_desktop_config.json (macOS or Linux location)."""
     if sys.platform == "darwin":
         return Path.home() / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"
     return Path.home() / ".config" / "Claude" / "claude_desktop_config.json"
@@ -114,6 +116,7 @@ class _Cached:
         self.error: Optional[str] = None
 
     def get(self):
+        """The parsed JSON, or None if the file is missing or unreadable (the reason is in `error`)."""
         path = self.path_fn()
         try:
             st = path.stat()
@@ -157,6 +160,8 @@ class Resolver:
                 for c, b in eff.items()}
 
     def _claude_keys(self, action_id: str) -> Optional[List[str]]:
+        """Key sequence bound to a Claude Code action id in its home context, preferring the default
+        binding and single keys; None if no binding can be sent."""
         eff = self.claude_effective()
         home = next((c for c, b in CLAUDE_DEFAULTS.items() if action_id in b.values()), "Chat")
         defaults = [" ".join(normalize_keystroke(s) or "?" for s in k.split())
@@ -173,6 +178,8 @@ class Resolver:
 
     # ------------------------------------------------------------ desktop app
     def desktop_dictation(self) -> Tuple[Optional[List[str]], str]:
+        """The desktop app's dictation shortcut and where it came from; keys are None when
+        dictation is off or the shortcut cannot be sent."""
         data = self.desktop_file.get()
         prefs = data.get("preferences") if isinstance(data, dict) else None
         val = prefs.get("dictationShortcut", "default") if isinstance(prefs, dict) else "default"
