@@ -2006,6 +2006,19 @@ class IOHelpersTest(unittest.TestCase):
             self.assertEqual(T.context_tokens(None), (None, None))
             self.assertFalse(hasattr(T, "last_prompt"))  # no message text is read
 
+    def test_transcript_sidechain_requests_are_not_the_context(self):
+        # A subagent's request (isSidechain) comes later but does not fill the main context.
+        from padpilot import transcript as T
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "t.jsonl")
+            with open(p, "w") as f:
+                for m in [{"type": "assistant", "message": {"model": "claude-main", "usage": {
+                              "input_tokens": 7, "cache_creation_input_tokens": 300, "output_tokens": 3}}},
+                          {"type": "assistant", "isSidechain": True, "message": {"model": "claude-sub",
+                              "usage": {"input_tokens": 99999, "output_tokens": 1}}}]:
+                    f.write(json.dumps(m) + "\n")
+            self.assertEqual(T.context_tokens(p), (310, "claude-main"))
+
     def test_terminal_modes_split_across_reads(self):
         from padpilot.wrapper import Wrapper
         w = Wrapper(["claude"])
