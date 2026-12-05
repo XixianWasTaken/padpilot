@@ -45,10 +45,15 @@ def question_input(ti) -> dict:
 
 
 def is_choice_tool(name) -> bool:
+    """Whether a tool is the Claude desktop app's next-step card (`wrap_up`), by its bare name
+    or as an MCP tool (`mcp__<server>__wrap_up`)."""
     return isinstance(name, str) and (name == "wrap_up" or name.endswith("__wrap_up"))
 
 
 def run_hook(source: str) -> int:
+    """Reads one hook payload from stdin and hands it to the daemon. `source` names the agent
+    ("claude" or "codex"). Always returns 0: an error is logged to hook-errors.log, never
+    raised, so the hook cannot fail the agent."""
     try:
         raw = sys.stdin.read() if not sys.stdin.isatty() else ""
         payload = json.loads(raw) if raw.strip() else {}
@@ -66,6 +71,9 @@ def run_hook(source: str) -> int:
 
 
 def _dispatch(source: str, p: dict) -> None:
+    """Turns the hook payload `p` into a daemon event, starting the daemon when needed. A
+    PermissionRequest outside the wrapper is held for the controller's answer (up to
+    hook_approval_timeout_s), which is printed as the hook's decision."""
     event = p.get("hook_event_name") or ""
     if not event:
         return
