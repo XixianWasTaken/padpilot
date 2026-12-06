@@ -20,6 +20,7 @@ PKG_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def connect(timeout: float = 0.3) -> Optional[socket.socket]:
+    """Open a connection to the daemon's Unix socket. None if no daemon is listening."""
     try:
         s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         s.settimeout(timeout)
@@ -30,6 +31,10 @@ def connect(timeout: float = 0.3) -> Optional[socket.socket]:
 
 
 def request(msg: dict, timeout: float = 0.5, wait_reply: bool = True) -> Optional[dict]:
+    """Send one JSON message to the daemon and return its one-line JSON reply.
+
+    None if the daemon cannot be reached, times out or answers with something that is not
+    JSON. With `wait_reply` False the message is only sent, and {"ok": True} means it went out."""
     s = connect(timeout)
     if s is None:
         return None
@@ -115,6 +120,7 @@ def code_id() -> str:
 
 
 def _newest_mtime() -> float:
+    """When the most recently changed of the package files was last modified."""
     src = os.path.join(PKG_ROOT, "padpilot")
     return max(os.stat(os.path.join(src, n)).st_mtime for n in _package_files())
 
@@ -149,6 +155,7 @@ def _stage_package() -> str:
 
 
 def _version(s) -> tuple:
+    """Turn "1.2.3" into (1, 2, 3) for comparing versions; () if it is not dotted numbers."""
     try:
         return tuple(int(x) for x in str(s).split("."))
     except ValueError:
