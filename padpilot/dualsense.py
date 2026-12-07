@@ -148,6 +148,7 @@ def parse_input(report: bytes) -> Optional[InputState]:
 # Encodings follow the widely used "trigger effect factory" (Nielk1).
 
 def trigger_off() -> bytes:
+    """No trigger effect: mode 0 with all parameters zero."""
     return bytes(11)
 
 
@@ -223,6 +224,11 @@ class OutputState:
 
 
 def build_common(o: OutputState, *, setup_lightbar: bool = False, release: bool = False) -> bytearray:
+    """Build the 47-byte output block shared by USB and Bluetooth reports.
+
+    `setup_lightbar` also fades out the boot light so the lightbar color can take over (sent
+    with the first write). `release` ignores `o`, hands the LEDs back to the system and turns
+    rumble and trigger effects off."""
     c = bytearray(COMMON_SIZE)
     if release:
         # Hand the LEDs back to the system and switch every effect off.
@@ -252,14 +258,20 @@ def build_common(o: OutputState, *, setup_lightbar: bool = False, release: bool 
 
 
 def build_usb_report(o: OutputState, **kw) -> bytes:
+    """USB output report: report id 0x02 followed by the common block. `kw` goes to build_common."""
     return bytes([USB_OUTPUT_ID]) + bytes(build_common(o, **kw))
 
 
 def bt_crc(data: bytes, seed: int) -> int:
+    """CRC32 of `data` with the one-byte `seed` prepended, as Bluetooth reports require."""
     return zlib.crc32(bytes([seed]) + data) & 0xFFFFFFFF
 
 
 def build_bt_report(o: OutputState, seq: int, **kw) -> bytes:
+    """78-byte Bluetooth output report 0x31 with a 4-bit sequence number and trailing CRC32.
+
+    `seq` is the caller's running counter (only the low 4 bits are used); `kw` goes to
+    build_common."""
     r = bytearray(BT_OUTPUT_SIZE)
     r[0] = BT_OUTPUT_ID
     r[1] = (seq & 0x0F) << 4
@@ -270,6 +282,7 @@ def build_bt_report(o: OutputState, seq: int, **kw) -> bytes:
 
 
 def _clamp(v) -> int:
+    """Convert to int and clamp to a byte (0-255)."""
     return max(0, min(255, int(v)))
 
 
