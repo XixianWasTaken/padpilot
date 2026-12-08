@@ -249,6 +249,7 @@ NULL_OK = ("mapping", "profiles")
 
 
 def _kind(v) -> str:
+    """How a JSON value is named in config problems: "a number", "text", "a list", ... or "null"."""
     if isinstance(v, bool):
         return "true or false"
     if isinstance(v, (int, float)):
@@ -341,6 +342,8 @@ def load_config(problems: Optional[list] = None) -> dict:
 
 
 def ensure_home() -> None:
+    """Create the padpilot home folder (`HOME`) if needed and keep it private to this user (0700).
+    A failed chmod is ignored, as on a file system that has no such permissions."""
     HOME.mkdir(parents=True, exist_ok=True)
     try:
         os.chmod(HOME, 0o700)
