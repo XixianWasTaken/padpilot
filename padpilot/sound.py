@@ -40,6 +40,9 @@ class Speaker:
 
     def play(self, sound: str, device: str = DEVICE, channel: int = 1, channels: int = 4,
              lead_ms: int = 0, gain: float = 1.0, tail_ms: int = 0) -> None:
+        """Start playing `sound` (a path or a system sound name) in a child process.
+
+        Returns at once; a failure to start the child is ignored (no cue, no error)."""
         if self.proc is not None and self.proc.poll() is None:
             self.proc.terminate()
         pkg_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -113,6 +116,7 @@ class _AQBuffer(Structure):
 
 
 def _cc(s: str) -> int:
+    """A four-character code ("lpcm", "dev#", ...) as the big-endian integer CoreAudio uses."""
     return int.from_bytes(s.encode(), "big")
 
 
@@ -120,6 +124,7 @@ _CALLBACK = ctypes.CFUNCTYPE(None, c_void_p, c_void_p, POINTER(_AQBuffer))
 
 
 def _libs():
+    """Load CoreAudio, AudioToolbox and CoreFoundation and declare the signatures used here."""
     ca = ctypes.CDLL("/System/Library/Frameworks/CoreAudio.framework/CoreAudio")
     at = ctypes.CDLL("/System/Library/Frameworks/AudioToolbox.framework/AudioToolbox")
     cf = ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
@@ -145,6 +150,7 @@ def _libs():
 
 
 def _cfstr(cf, ref) -> str:
+    """A CFString as a Python str (UTF-8); "" for a null ref or one that does not convert."""
     buf = ctypes.create_string_buffer(512)
     return buf.value.decode() if ref and cf.CFStringGetCString(ref, buf, 512, 0x08000100) else ""
 
@@ -208,6 +214,8 @@ def play_pcm(pcm: bytes, device: str, channels: int) -> int:
 
 
 def main(argv: List[str]) -> int:
+    """Entry point of `python -m padpilot.sound play ...`. Returns the exit code: 0 when played,
+    1 for an unknown sound, otherwise the error code of `play_pcm`."""
     import argparse
     ap = argparse.ArgumentParser(prog="python -m padpilot.sound")
     ap.add_argument("cmd", choices=["play"])
