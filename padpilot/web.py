@@ -30,6 +30,7 @@ PREVIEW_MAX_S = 3600.0
 
 
 def _make_handler(d, port: int):
+    """Build the request handler class bound to daemon `d` and the port it is served on."""
     from .daemon import Target
 
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
@@ -40,6 +41,7 @@ def _make_handler(d, port: int):
         practice_mode = True
 
         def _encode(self, msg: Optional[dict]) -> bytes:
+            """An SSE `data:` event for `msg`, or a comment line (heartbeat) for None."""
             if msg is None:
                 return b": ping\n\n"
             return b"data: " + json.dumps(msg).encode() + b"\n\n"
@@ -62,6 +64,7 @@ def _make_handler(d, port: int):
             pass
 
         def _allowed(self, need_origin_check: bool) -> bool:
+            """True if Host is this server's own and, when checked, so is any Origin sent."""
             if self.headers.get("Host", "") not in hosts:
                 return False
             origin = self.headers.get("Origin")
@@ -70,6 +73,7 @@ def _make_handler(d, port: int):
             return True
 
         def _send(self, code: int, body: bytes, ctype: str = "application/json") -> None:
+            """Send a complete, uncached response with the given status, body and content type."""
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
@@ -78,6 +82,7 @@ def _make_handler(d, port: int):
             self.wfile.write(body)
 
         def do_GET(self):
+            """Serve the tutorial and manual pages, their fonts, and the /events stream."""
             path = self.path.split("?", 1)[0]
             if not self._allowed(path == "/events" or path.startswith("/fonts/")):
                 return self._send(403, b'{"error":"forbidden"}')
@@ -106,6 +111,7 @@ def _make_handler(d, port: int):
             return self._send(404, b'{"error":"not found"}')
 
         def do_POST(self):
+            """Handle the page's /rumble, /light and /leave requests (a small JSON object each)."""
             path = self.path.split("?", 1)[0]
             if not self._allowed(True) or self.headers.get("Origin") is None:
                 return self._send(403, b'{"error":"forbidden"}')
@@ -127,6 +133,7 @@ def _make_handler(d, port: int):
             return self._send(200 if ok else 400, json.dumps({"ok": ok}).encode())
 
         def _events(self):
+            """Stream button events to the page, as a practice watcher, until it leaves."""
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-store")
