@@ -146,6 +146,17 @@ class KeysTest(unittest.TestCase):
         self.assertEqual(encode_key("enter", kitty_flags=1), "\r")
         self.assertEqual(encode_key("shift+tab", kitty_flags=1), "\x1b[Z")
 
+    def test_split_action_and_to_items(self):
+        self.assertEqual(split_action(None), [])
+        self.assertEqual(split_action(""), [])
+        self.assertEqual(split_action("esc"), ["esc"])
+        self.assertEqual(split_action(["esc", "", None, 3, "enter"]), ["esc", "enter"])
+        # Built-in "@" steps are skipped; "text:" keeps the rest verbatim, colons included.
+        self.assertEqual(to_items(["@mic", "text:a:b", "enter"]),
+                         [{"text": "a:b"}, {"key": "enter"}])
+        with self.assertRaises(KeyError):
+            to_items(["hyper+q"])
+
     def test_default_mapping_is_valid(self):
         check_mapping_steps(encode_key)  # raises on unknown keys / actions
 
