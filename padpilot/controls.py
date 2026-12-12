@@ -30,6 +30,7 @@ WHEEL_BUTTON = "triangle"
 
 
 def _stick_dir(x: int, y: int, threshold: float) -> Optional[str]:
+    """Stick position -> "up"/"down"/"left"/"right" along the dominant axis, or None in the dead zone."""
     nx = (x - 128) / 127.0
     ny = (y - 128) / 127.0
     if max(abs(nx), abs(ny)) < threshold:
@@ -72,6 +73,7 @@ class ControlTracker:
         return set(self.cfg.get("push_to_talk", ["mic"]))
 
     def _virtual(self, s: InputState) -> Dict[str, bool]:
+        """Pressed state of every control name: digital buttons plus stick directions and full triggers."""
         th = float(self.cfg.get("stick_threshold", 0.6))
         full = int(self.cfg.get("trigger_full", 235))
         v = {name: bool(s.buttons.get(name)) for name in DIGITAL}
@@ -188,6 +190,7 @@ class ControlTracker:
         return out
 
     def _swipe(self, s: InputState) -> List[str]:
+        """Track the first touch; when it lifts, return its swipe direction if it moved past `swipe_min`."""
         t = s.touches[0]
         if t.active:
             if self.touch_start is None:
