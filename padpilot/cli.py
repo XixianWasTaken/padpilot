@@ -406,14 +406,21 @@ def desktop() -> int:
 
 # ---------------------------------------------------------------- codex
 def _codex_hooks_path() -> Path:
+    """Codex's hooks.json, under $CODEX_HOME if set, else ~/.codex."""
     return Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "hooks.json"
 
 
 def _launcher() -> str:
+    """Absolute path of the bin/padpilot launcher that the Codex hooks call."""
     return str(Path(client.PKG_ROOT) / "bin" / "padpilot")
 
 
 def install_codex() -> int:
+    """Add padpilot's hooks to Codex's hooks.json, keeping every other hook.
+
+    Backs the file up once (hooks.json.bak-padpilot) and replaces any padpilot
+    entries already there, so running it again does not add duplicates.
+    """
     path = _codex_hooks_path()
     data = {}
     if path.exists():
@@ -435,6 +442,7 @@ def install_codex() -> int:
 
 
 def uninstall_codex() -> int:
+    """Remove padpilot's hooks from Codex's hooks.json and drop events left empty."""
     path = _codex_hooks_path()
     if not path.exists():
         print("nothing to do")
@@ -451,6 +459,7 @@ def uninstall_codex() -> int:
 
 
 def _is_ours(group: dict) -> bool:
+    """True if a hooks.json group runs `padpilot hook codex` (or the old dsagent name)."""
     for h in group.get("hooks", []):
         cmd = (h.get("command") or "").replace('"', "")
         if any(m in cmd for m in (MARK, OLD_MARK)) or (("/padpilot" in cmd or "/dsagent" in cmd)
