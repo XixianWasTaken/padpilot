@@ -276,6 +276,8 @@ _quartz: Optional[_Quartz] = None
 
 
 def quartz() -> Optional[_Quartz]:
+    """The shared Quartz/Accessibility bindings, loaded on first use; None off macOS or
+    when the system frameworks cannot be loaded."""
     global _quartz
     if _quartz is None and IS_MAC:
         try:
@@ -286,6 +288,8 @@ def quartz() -> Optional[_Quartz]:
 
 
 def accessibility_trusted(prompt: bool = False) -> bool:
+    """Has this process been granted Accessibility (needed to post key events)? With
+    `prompt`, macOS also shows its dialog offering to add it. False off macOS."""
     q = quartz()
     return bool(q and q.trusted(prompt))
 
@@ -493,6 +497,8 @@ _ax: Optional[_AX] = None
 
 
 def _app_pid(bundle_id: str) -> Optional[int]:
+    """Process id of the running app `bundle_id`, asked of `lsappinfo`; None when it is not
+    running or the lookup fails."""
     try:
         out = subprocess.run(["lsappinfo", "info", "-only", "pid", "-app", bundle_id],
                              capture_output=True, text=True, timeout=1).stdout
@@ -653,6 +659,8 @@ def _question_card(a, window, labels: List[str], arrays: list, others: Optional[
 
 
 def _buttons(a, card, arrays: list) -> list:
+    """The AXButton elements under `card`, in tree order, looking at most a few levels deep.
+    `arrays` collects the CF arrays read on the way, for the caller to release."""
     out: list = []
 
     def walk(e, d):
@@ -835,6 +843,7 @@ class _AudioAddr(ctypes.Structure):
 
 
 def _fourcc(s: str) -> int:
+    """A four-character code such as \"glob\" as the big-endian integer CoreAudio expects."""
     return int.from_bytes(s.encode(), "big")
 
 
@@ -842,6 +851,8 @@ _ca = None
 
 
 def _coreaudio():
+    """The CoreAudio framework with argument types set for the property calls used here,
+    loaded once and cached."""
     global _ca
     if _ca is None:
         ca = ctypes.CDLL("/System/Library/Frameworks/CoreAudio.framework/CoreAudio")
