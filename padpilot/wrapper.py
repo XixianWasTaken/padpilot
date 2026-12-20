@@ -29,6 +29,7 @@ MODE_TAIL = 16  # longer than any sequence tracked above
 
 
 def _winsize(fd: int) -> Optional[bytes]:
+    """Raw TIOCGWINSZ bytes for the terminal on `fd`, or None if it is not a terminal."""
     try:
         return fcntl.ioctl(fd, termios.TIOCGWINSZ, b"\0" * 8)
     except OSError:
@@ -36,6 +37,7 @@ def _winsize(fd: int) -> Optional[bytes]:
 
 
 def _write_all(fd: int, data: bytes) -> None:
+    """Write all of `data` to `fd`, retrying on interrupts and waiting while it would block."""
     while data:
         try:
             n = os.write(fd, data)
@@ -112,6 +114,7 @@ class Wrapper:
             s.close()
 
     def _drop(self) -> None:
+        """Close the daemon socket (if any) and mark the link as down."""
         if self.sock is not None:
             try:
                 self.sock.close()
@@ -120,6 +123,7 @@ class Wrapper:
         self.sock = None
 
     def _send(self, msg: dict) -> None:
+        """Send one JSON line to the daemon; drop the link on error. No-op when detached."""
         if self.sock is None:
             return
         try:
@@ -128,6 +132,7 @@ class Wrapper:
             self._drop()
 
     def _on_daemon(self) -> None:
+        """Read what the daemon sent and schedule the keystrokes of each complete `type` message."""
         try:
             chunk = self.sock.recv(65536)
         except BlockingIOError:
@@ -148,6 +153,10 @@ class Wrapper:
                 self._schedule(msg.get("items") or [], float(msg.get("gap_ms", 90)) / 1000.0)
 
     def _schedule(self, items: List[dict], gap: float) -> None:
+        """Queue text and key items `gap` seconds apart, after anything already queued.
+
+        Keys are encoded for the current cursor and kitty keyboard modes; unknown keys are skipped.
+        """
         t = max([time.monotonic()] + [due for due, _ in self.queue])
         for i, it in enumerate(items):
             if "text" in it:
@@ -162,6 +171,7 @@ class Wrapper:
             t += gap
 
     def _flush_queue(self) -> None:
+        """Send every queued keystroke whose due time has come to the child."""
         now = time.monotonic()
         while self.queue and self.queue[0][0] <= now:
             _, data = self.queue.pop(0)
