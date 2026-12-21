@@ -1,7 +1,7 @@
 """Key names -> terminal byte sequences, and parsing of mapping actions."""
 from __future__ import annotations
 
-from typing import List, Union
+from typing import Callable, List, Union
 
 # Cursor keys depend on DECCKM (application cursor mode); see encode_key.
 _CURSOR = {"up": "A", "down": "B", "right": "C", "left": "D", "home": "H", "end": "F"}
@@ -70,7 +70,7 @@ def split_action(action: Action) -> List[str]:
     return [a for a in action if isinstance(a, str) and a]
 
 
-def to_items(steps: List[str], validate=encode_key) -> List[dict]:
+def to_items(steps: List[str], validate: Callable[[str], object] = encode_key) -> List[dict]:
     """Convert non-builtin steps into items {"key": name} or {"text": s}. `validate` raises
     KeyError for keys the destination cannot send (terminal by default)."""
     items = []
